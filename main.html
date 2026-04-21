@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestionnaire de Tâches</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Courier New", monospace;
+        }
+
+        body {
+            background: #0f0f0f;
+            color: white;
+            padding: 30px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: auto;
+            max-width: 700px;
+            margin: auto;
+            background: #171717 ;
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid #333;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        #count {
+            color: #8cff3a;
+            font-weight: bold;
+        }
+
+        /* FORM */
+        form {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        input {
+            flex: 1;
+            padding: 14px;
+            background: #1a1a1a;
+            border: 1px solid #333;
+            color: white;
+            border-radius: 10px;
+        }
+
+        button {
+            border: none;
+            cursor: pointer;
+        }
+
+        .button-add {
+            background: #8cff3a;
+            color: black;
+            padding: 14px 18px;
+            border-radius: 10px;
+            font-weight: bold;
+        }
+
+        /* FILTERS */
+        .filters {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .filter-btn {
+            padding: 8px 14px;
+            border-radius: 99px;
+            border: 1px solid #444;
+            background: transparent;
+            color: #888;
+        }
+
+        .filter-btn.active {
+            color: #8cff3a;
+            border-color: #8cff3a;
+        }
+
+        /* TASK LIST */
+        #tasks-list {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        /* CARD */
+        .task-card {
+            min-height: 70px;
+            background: #161616;
+            border: 1px solid #2a2a2a;
+            border-radius: 16px;
+            padding: 18px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            transition: 0.3s;
+            animation: fade 0.3s;
+        }
+
+        .task-card:hover {
+            transform: translateY(-2px);
+        }
+
+        /* CHECKBOX */
+        .checkbox {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            border: 2px solid #666;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        /* TEXT */
+        .task-text {
+            flex: 1;
+            font-size: 18px;
+        }
+
+        /* DELETE */
+        .delete-btn {
+            background: transparent;
+            color: #aaa;
+            font-size: 26px;
+        }
+
+        /* DONE */
+        .terminee {
+            background: #0f2a0f;
+            opacity: 0.8;
+        }
+
+        .terminee .task-text {
+            text-decoration: line-through;
+            color: #999;
+        }
+
+        .terminee .checkbox {
+            background: #8cff3a;
+            border-color: #8cff3a;
+            color: black;
+        }
+
+        /* EMPTY */
+        .empty {
+            text-align: center;
+            color: #777;
+        }
+    </style>
+</head>
+
+<body>
+    <main class="container">
+        <h1>Gestionnaire de Tâches (<span id="count">0</span>)</h1>
+        <form id="form">
+            <input type="text" id="input" placeholder="Entrer une tâche">
+            <button class="button-add">Ajouter</button>
+        </form>
+        <div class="filters">
+            <button class="filter-btn active" data-filter="all" type="button">Toutes</button>
+            <button class="filter-btn" data-filter="active" type="button">Actives</button>
+            <button class="filter-btn" data-filter="done" type="button">Terminées</button>
+        </div>
+        <div id="tasks-list"></div>
+    </main>
+    <script>
+        // SELECT
+        const form = document.getElementById("form");
+        const input = document.getElementById("input");
+        const count = document.getElementById("count");
+        const list = document.getElementById("tasks-list");
+        const filters = document.querySelectorAll(".filter-btn");
+        // DATA
+        let tasks = [
+            { id: 1, text: "Apprendre le DOM", done: false },
+            { id: 2, text: "Créer une tâche", done: true },
+            { id: 3, text: "Ajouter les filtres", done: false }
+        ];
+        let currentFilter = "all";
+        // COUNT
+        function update_count_function() {
+            let total = 0;
+            for (let i = 0; i < tasks.length; i++) {
+                if (tasks[i].done === false) {
+                    total++;
+                }
+            }
+            count.textContent = total;
+        }
+        // RENDER
+        function render_function() {
+            list.innerHTML = "";
+            let hasTask = false;
+            for (let i = 0; i < tasks.length; i++) {
+                let task = tasks[i];
+                // FILTER
+                if (currentFilter === "active" && task.done) continue;
+                if (currentFilter === "done" && !task.done) continue;
+                hasTask = true;
+                // CREATE CARD
+                const card = document.createElement("div");
+                card.classList.add("task-card");
+
+                if (task.done) {
+                    card.classList.add("terminee");
+                }
+                // CHECKBOX
+                const check = document.createElement("div");
+                check.classList.add("checkbox");
+                if (task.done) {
+                    check.textContent = "✓";
+                }
+                check.addEventListener("click", function () {
+                    task.done = !task.done;
+                    render_function();
+                });
+                // TEXT
+                const text = document.createElement("p");
+                text.classList.add("task-text");
+                text.textContent = task.text;
+                // DELETE
+                const del = document.createElement("button");
+                del.classList.add("delete-btn");
+                del.textContent = "×";
+                del.addEventListener("click", function () {
+                    for (let j = 0; j < tasks.length; j++) {
+                        if (tasks[j].id === task.id) {
+                            tasks.splice(j, 1);
+                            break;
+                        }
+                    }
+                    render_function();
+                });
+                // APPEND
+                card.appendChild(check);
+                card.appendChild(text);
+                card.appendChild(del);
+                list.appendChild(card);
+            }
+            if (!hasTask) {
+                const msg = document.createElement("p");
+                msg.classList.add("empty");
+                msg.textContent = "Aucune tâche";
+                list.appendChild(msg);
+            }
+            update_count_function();
+        }
+        // ADD TASK
+        form.addEventListener("submit", function (e) {
+            e.preventDefault();
+            let value = input.value.trim();
+            if (value === "") return;
+            tasks.push({
+                id: Date.now(),
+                text: value,
+                done: false
+            });
+            input.value = "";
+            render_function();
+        });
+        // FILTER
+        for (let i = 0; i < filters.length; i++) {
+            filters[i].addEventListener("click", function () {
+                for (let j = 0; j < filters.length; j++) {
+                    filters[j].classList.remove("active");
+                }
+                this.classList.add("active");
+                currentFilter = this.getAttribute("data-filter");
+                render_function();
+            });
+        }
+        // START
+        render_function();
+    </script>
+</body>
+
+</html>
